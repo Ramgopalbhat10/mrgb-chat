@@ -3,8 +3,8 @@ import { createFileRoute } from '@tanstack/react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { AiBrain01Icon, Message01Icon, UserIcon } from '@hugeicons/core-free-icons'
 import { Streamdown } from 'streamdown'
-import { code } from '@streamdown/code'
 import { CollapsibleCodeBlocks } from '@/components/collapsible-code-blocks'
+import { chatStreamdownPlugins } from '@/features/chat/components/messages/utils/streamdown-plugins'
 
 interface SharedMessage {
   id: string
@@ -137,7 +137,7 @@ function SharedConversationPage() {
                 ) : (
                   <CollapsibleCodeBlocks className="prose prose-sm prose-invert max-w-none text-foreground">
                     <Streamdown
-                      plugins={{ code: code }}
+                      plugins={chatStreamdownPlugins}
                       shikiTheme={['github-dark', 'github-dark']}
                     >{message.content}</Streamdown>
                   </CollapsibleCodeBlocks>

@@ -4,6 +4,7 @@ import {
   getReasoningParts,
   getReasoningText,
 } from '../utils'
+import { chatStreamdownPlugins } from '../utils/streamdown-plugins'
 import type { UIMessage } from 'ai'
 import {
   Sheet,
@@ -101,7 +102,9 @@ export function ReasoningTraceSheet({
                         Step {index + 1}
                       </div>
                       <div className="prose prose-sm prose-invert max-w-none">
-                        <Streamdown>{block}</Streamdown>
+                        <Streamdown plugins={chatStreamdownPlugins}>
+                          {block}
+                        </Streamdown>
                       </div>
                     </div>
                   </div>

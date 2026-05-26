@@ -6,6 +6,7 @@ import { Streamdown } from 'streamdown'
 import { useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { CollapsibleCodeBlocks } from '@/components/collapsible-code-blocks'
+import { chatStreamdownPlugins } from '@/features/chat/components/messages/utils/streamdown-plugins'
 
 export const Route = createFileRoute('/s/$id')({
   component: SharedMessagePage,
@@ -115,7 +116,9 @@ function SharedMessagePage() {
             <div className="flex-1 min-w-0">
               <div className="text-xs text-muted-foreground mb-1">Assistant</div>
               <CollapsibleCodeBlocks className="prose prose-sm prose-invert max-w-none text-foreground">
-                <Streamdown>{shared.response}</Streamdown>
+                <Streamdown plugins={chatStreamdownPlugins}>
+                  {shared.response}
+                </Streamdown>
               </CollapsibleCodeBlocks>
             </div>
           </div>
