@@ -20,8 +20,8 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Streamdown } from 'streamdown'
-import { code } from '@streamdown/code'
 import { MessageUsageIndicator } from '../message-usage'
+import { chatStreamdownPlugins } from '../utils/streamdown-plugins'
 import {
   formatThoughtDuration,
   getMessageMeta,
@@ -443,7 +443,7 @@ function ChatMessageRowComponent({
                     mode={streamdownMode}
                     parseIncompleteMarkdown={streamdownMode === 'streaming'}
                     isAnimating={isStreaming && !isUser}
-                    plugins={{ code: code }}
+                    plugins={chatStreamdownPlugins}
                     shikiTheme={['github-dark', 'github-dark']}
                   >
                     {text}

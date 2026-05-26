@@ -1,16 +1,17 @@
 # Progress
 
-Current issue: `docs/issues/issue-10.md`
+Current story: `docs/stories/story-2.md`
 
-Current section: Issue 10 — Web Search Sources Fixed Height + Sidebar List Padding Balance
+Current section: Story 2 — Mermaid Diagram Rendering in Chat View
 
 Previous tasks (latest completed batch only):
-- [x] Added max-h-52 scrollable wrapper to web search sources grid
-- [x] Balanced sidebar list padding: removed SidebarContent pl-2, added pr-2 to conversation SidebarMenu
-- [x] Lint pass (0 errors)
+- [x] Added `@streamdown/mermaid@1.0.2` and shared dark-themed `chatStreamdownPlugins` module
+- [x] Wired Mermaid rendering into chat-message-row, reasoning-trace-sheet, share.$id, and s/$id
+- [x] `bun run lint` (0 errors, 80 pre-existing warnings) and `bun run build` clean
 
 Next tasks:
 - None - all tasks completed.
 
 Notes:
-- Branch: `fix/1779008344-ui-search-sources-sidebar-padding`
+- Branch: `feature/mermaid-chat-rendering`
+- `bun run test` exits 1 with "No test files found" (pre-existing baseline per issue-7 / story-1).
