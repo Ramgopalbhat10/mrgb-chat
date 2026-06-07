@@ -5,6 +5,7 @@ import { convertToModelMessages, stepCountIs, streamText } from 'ai'
 import type { UIMessage } from 'ai'
 import { requireAuth } from '@/server/auth/get-session'
 import { getLlmSettings } from '@/server/llm-settings'
+import { resolveAttachmentUrls } from '@/server/storage/resolve-attachments'
 
 type RegenerationPayload = {
   mode?: 'try-again' | 'expand' | 'concise' | 'instruction' | 'switch-model'
@@ -144,7 +145,8 @@ export const Route = createFileRoute('/api/chat')({
               ...messages,
             ] as Array<UIMessage>)
           : messages
-        const modelMessages = chatMessages.map(({ id, ...rest }) => rest)
+        const resolvedMessages = await resolveAttachmentUrls(chatMessages)
+        const modelMessages = resolvedMessages.map(({ id, ...rest }) => rest)
 
         const timeoutMs =
           settings.timeoutMs && settings.timeoutMs > 0

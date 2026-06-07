@@ -40,6 +40,7 @@ Goal: Let authenticated users attach supported images and PDFs to chat prompts, 
 | 2026-06-07 | upload/proxy | Added Tigris S3 storage helper plus authenticated upload and private attachment proxy routes. |
 | 2026-06-07 | composer/rendering | Added attachment picker/paste/drag-drop UX, model gating, multimodal message parts, metadata persistence, and user-message attachment rendering. |
 | 2026-06-07 | `/new` bug fix | Carried pending attachments from `/new` through the new-chat handoff so the first message is sent and persisted with its files. |
+| 2026-06-07 | model data fix | Resolve attachment proxy URLs to base64 data URLs server-side before convertToModelMessages to fix Gemini inline_data decoding. |
 
 ## Issues
 <!-- Cross-references to related issues (bugs, refactors, perf fixes) filed against this story. -->
