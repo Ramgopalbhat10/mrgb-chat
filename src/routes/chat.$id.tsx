@@ -55,11 +55,13 @@ function ChatPage() {
 
   const [pendingMessage, setPendingMessage] = useState<string | null>(null)
   const [pendingSearchEnabled, setPendingSearchEnabled] = useState(false)
+  const [pendingAttachments, setPendingAttachments] = useState<Array<Attachment>>([])
   const hasConsumedPending = useRef(false)
 
   useEffect(() => {
     setPendingMessage(null)
     setPendingSearchEnabled(false)
+    setPendingAttachments([])
     hasConsumedPending.current = false
   }, [id])
 
@@ -73,11 +75,12 @@ function ChatPage() {
     if (!hasConsumedPending.current && pendingNewChat?.conversationId === id) {
       hasConsumedPending.current = true
       // Capture values before clearing the store
-      const { initialMessage, searchEnabled } = pendingNewChat
+      const { initialMessage, searchEnabled, attachments } = pendingNewChat
       consumePendingNewChat()
       generateTitle.mutate({ conversationId: id, userMessage: initialMessage })
       setPendingMessage(initialMessage)
       setPendingSearchEnabled(searchEnabled ?? false)
+      setPendingAttachments(attachments ?? [])
     }
   }, [generateTitle, id, pendingNewChat, consumePendingNewChat, setActiveConversationId])
 
@@ -171,6 +174,7 @@ function ChatPage() {
       initialMessages={initialMessages}
       pendingMessage={pendingMessage}
       pendingSearchEnabled={pendingSearchEnabled}
+      pendingMessageAttachments={pendingAttachments}
       scrollToMessageId={scrollToMessageId}
     />
   )

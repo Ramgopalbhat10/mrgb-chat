@@ -1,10 +1,12 @@
 import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
+import type { Attachment } from '@/features/chat/types/attachments'
 
 interface PendingNewChat {
   conversationId: string
   initialMessage: string
   searchEnabled?: boolean
+  attachments?: Array<Attachment>
 }
 
 interface AppState {

@@ -36,6 +36,7 @@ interface ChatViewProps {
   initialMessages?: Array<UIMessage>
   pendingMessage?: string | null // Initial message from /new to send to AI
   pendingSearchEnabled?: boolean // Carry over web-search toggle from /new
+  pendingMessageAttachments?: Array<Attachment>
   scrollToMessageId?: string // Message ID to scroll to (from shared items navigation)
 }
 
@@ -108,6 +109,7 @@ export function ChatView({
   initialMessages = [],
   pendingMessage = null,
   pendingSearchEnabled = false,
+  pendingMessageAttachments = [],
   scrollToMessageId,
 }: ChatViewProps) {
   const [input, setInput] = useState('')
@@ -1314,7 +1316,11 @@ export function ChatView({
       const resolvedModelId = selectedModelIdRef.current ?? selectedModelId
 
       // Send message to AI
-      const userMessage = createUserMessage(userMessageId, pendingMessage)
+      const userMessage = createUserMessage(
+        userMessageId,
+        pendingMessage,
+        pendingMessageAttachments,
+      )
       setMessages((current: Array<UIMessage>) => {
         if (current.some((message) => message.id === userMessageId)) {
           return current
@@ -1323,7 +1329,12 @@ export function ChatView({
       })
       pendingMessageIdRef.current = userMessageId
       const sendPromise = sendMessage(
-        { text: pendingMessage, messageId: userMessageId },
+        {
+          id: userMessageId,
+          role: 'user',
+          parts: userMessage.parts,
+          messageId: userMessageId,
+        },
         { body: { modelId: resolvedModelId } },
       )
       sendPromise.catch((error: unknown) => {
@@ -1339,7 +1350,10 @@ export function ChatView({
         role: 'user' as const,
         content: pendingMessage,
         clientId: null,
-        metaJson: null,
+        metaJson:
+          pendingMessageAttachments.length > 0
+            ? JSON.stringify({ attachments: pendingMessageAttachments })
+            : null,
         createdAt: new Date(),
       }
 
@@ -1361,6 +1375,7 @@ export function ChatView({
     appendMessageToCache,
     conversationId,
     pendingMessage,
+    pendingMessageAttachments,
     sendMessage,
     selectedModelId,
   ])

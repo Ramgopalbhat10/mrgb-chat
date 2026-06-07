@@ -18,7 +18,7 @@ Goal: Let authenticated users attach supported images and PDFs to chat prompts, 
 ## Deliverables
 - Dependencies: `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`.
 - New: `src/server/storage/s3.ts`, `src/routes/api/upload.ts`, `src/routes/api/attachments.ts`, `src/features/chat/types/attachments.ts`.
-- Updated: `src/features/chat/components/chat/chat-input.tsx`, `src/features/chat/components/chat/chat-view.tsx`, `src/features/chat/components/messages/chat-message-row/index.tsx`, `src/routes/chat.$id.tsx`.
+- Updated: `src/features/chat/components/chat/chat-input.tsx`, `src/features/chat/components/chat/chat-view.tsx`, `src/features/chat/components/messages/chat-message-row/index.tsx`, `src/routes/chat.$id.tsx`, `src/routes/new.tsx`, `src/stores/app-store.ts`.
 - Docs: this story file, `docs/stories/README.md`, `docs/PROGRESS.md`.
 
 ## Acceptance Criteria
@@ -28,6 +28,7 @@ Goal: Let authenticated users attach supported images and PDFs to chat prompts, 
 - The proxy route rejects keys outside the authenticated user's prefix.
 - Image attachments become `{ type: 'image', image: '/api/attachments?...' }` parts and PDFs become `{ type: 'file', data: '/api/attachments?...', mimeType }` parts.
 - Pending attachments preview in the composer, can be removed before sending, and clear after submit.
+- Attachments selected from `/new` are carried into the first message after the conversation is created.
 - Existing persisted user messages with attachments rehydrate and render thumbnails.
 - Attachment controls are unavailable when the selected model lacks `vision` and `file-input` tags.
 
@@ -36,6 +37,9 @@ Goal: Let authenticated users attach supported images and PDFs to chat prompts, 
 | Date | Unit | Summary |
 |---|---|---|
 | 2026-06-07 | docs | Created story doc, story-index entry, and reset PROGRESS for chat attachments. |
+| 2026-06-07 | upload/proxy | Added Tigris S3 storage helper plus authenticated upload and private attachment proxy routes. |
+| 2026-06-07 | composer/rendering | Added attachment picker/paste/drag-drop UX, model gating, multimodal message parts, metadata persistence, and user-message attachment rendering. |
+| 2026-06-07 | `/new` bug fix | Carried pending attachments from `/new` through the new-chat handoff so the first message is sent and persisted with its files. |
 
 ## Issues
 <!-- Cross-references to related issues (bugs, refactors, perf fixes) filed against this story. -->
@@ -57,10 +61,10 @@ Goal: Let authenticated users attach supported images and PDFs to chat prompts, 
   - Stream private objects back only to the owning authenticated user.
 
 Sub-tasks
-- [ ] Add S3 dependencies with Bun.
-- [ ] Create the shared S3 storage helper.
-- [ ] Add the authenticated upload route with MIME/size validation.
-- [ ] Add the authenticated attachment proxy route with key-prefix authorization.
+- [x] Add S3 dependencies with Bun.
+- [x] Create the shared S3 storage helper.
+- [x] Add the authenticated upload route with MIME/size validation.
+- [x] Add the authenticated attachment proxy route with key-prefix authorization.
 
 Test Plan
 - `bun run lint` clean.
@@ -77,10 +81,10 @@ Test Plan
   - Add file picker, paste, drag/drop, pending upload count, preview strip, removal, and model-capability gating.
 
 Sub-tasks
-- [ ] Add shared attachment type.
-- [ ] Wire attachment button, hidden input, paste handling, and drag/drop handling.
-- [ ] Render pending attachment previews and upload placeholder.
-- [ ] Disable the attachment button for non-vision/file-input models.
+- [x] Add shared attachment type.
+- [x] Wire attachment button, hidden input, paste handling, and drag/drop handling.
+- [x] Render pending attachment previews and upload placeholder.
+- [x] Disable the attachment button for non-vision/file-input models.
 
 Test Plan
 - Manual: attach a supported image via picker, paste, and drag/drop.
@@ -93,6 +97,8 @@ Test Plan
 - Components
   - `src/features/chat/components/chat/chat-view.tsx`
   - `src/routes/chat.$id.tsx`
+  - `src/routes/new.tsx`
+  - `src/stores/app-store.ts`
   - `src/features/chat/components/messages/chat-message-row/index.tsx`
 - Behavior
   - Convert pending attachment metadata into AI SDK image/file parts.
@@ -101,10 +107,10 @@ Test Plan
   - Render thumbnails/file tiles above user message text.
 
 Sub-tasks
-- [ ] Add pending attachment state and pass props to `ChatInput`.
-- [ ] Send and persist multimodal user messages.
-- [ ] Rehydrate persisted attachment metadata into message parts.
-- [ ] Render image/file parts in user messages.
+- [x] Add pending attachment state and pass props to `ChatInput`.
+- [x] Send and persist multimodal user messages, including first messages from `/new`.
+- [x] Rehydrate persisted attachment metadata into message parts.
+- [x] Render image/file parts in user messages.
 
 Test Plan
 - Manual: send an image/PDF prompt and confirm the user bubble shows attachments.
@@ -119,9 +125,9 @@ Test Plan
   - Validate functional scenarios and ensure no regressions.
 
 Sub-tasks
-- [ ] Run `bun run lint`.
-- [ ] Run `bun run build`.
-- [ ] Run `bun run test` if applicable.
+- [x] Run `bun run lint`.
+- [x] Run `bun run build`.
+- [x] Run `bun run test` if applicable; current repo has no test files, so Vitest exits with "No test files found."
 
 Test Plan
 - Existing lint/build/test commands.
