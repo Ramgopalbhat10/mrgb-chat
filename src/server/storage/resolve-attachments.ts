@@ -1,6 +1,6 @@
 import { GetObjectCommand } from '@aws-sdk/client-s3'
-import type { UIMessage } from 'ai'
 import { getBucket, getS3Client } from './s3'
+import type { UIMessage } from 'ai'
 
 const PROXY_PATH = '/api/attachments'
 
