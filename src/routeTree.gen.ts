@@ -19,12 +19,14 @@ import { Route as ShareIdRouteImport } from './routes/share.$id'
 import { Route as SIdRouteImport } from './routes/s/$id'
 import { Route as ProjectIdRouteImport } from './routes/project.$id'
 import { Route as ChatIdRouteImport } from './routes/chat.$id'
+import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as ApiSuggestionsRouteImport } from './routes/api/suggestions'
 import { Route as ApiShareRouteImport } from './routes/api/share'
 import { Route as ApiLlmSettingsRouteImport } from './routes/api/llm-settings'
 import { Route as ApiGenerateTitleRouteImport } from './routes/api/generate-title'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiCacheVersionRouteImport } from './routes/api/cache-version'
+import { Route as ApiAttachmentsRouteImport } from './routes/api/attachments'
 import { Route as ApiProjectsIndexRouteImport } from './routes/api/projects/index'
 import { Route as ApiConversationsIndexRouteImport } from './routes/api/conversations/index'
 import { Route as ApiProjectsMetadataRouteImport } from './routes/api/projects/metadata'
@@ -88,6 +90,11 @@ const ChatIdRoute = ChatIdRouteImport.update({
   path: '/chat/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUploadRoute = ApiUploadRouteImport.update({
+  id: '/api/upload',
+  path: '/api/upload',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSuggestionsRoute = ApiSuggestionsRouteImport.update({
   id: '/api/suggestions',
   path: '/api/suggestions',
@@ -116,6 +123,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
 const ApiCacheVersionRoute = ApiCacheVersionRouteImport.update({
   id: '/api/cache-version',
   path: '/api/cache-version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAttachmentsRoute = ApiAttachmentsRouteImport.update({
+  id: '/api/attachments',
+  path: '/api/attachments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiProjectsIndexRoute = ApiProjectsIndexRouteImport.update({
@@ -191,12 +203,14 @@ export interface FileRoutesByFullPath {
   '/new': typeof NewRoute
   '/projects': typeof ProjectsRoute
   '/shared': typeof SharedRoute
+  '/api/attachments': typeof ApiAttachmentsRoute
   '/api/cache-version': typeof ApiCacheVersionRoute
   '/api/chat': typeof ApiChatRoute
   '/api/generate-title': typeof ApiGenerateTitleRoute
   '/api/llm-settings': typeof ApiLlmSettingsRoute
   '/api/share': typeof ApiShareRoute
   '/api/suggestions': typeof ApiSuggestionsRoute
+  '/api/upload': typeof ApiUploadRoute
   '/chat/$id': typeof ChatIdRoute
   '/project/$id': typeof ProjectIdRoute
   '/s/$id': typeof SIdRoute
@@ -221,12 +235,14 @@ export interface FileRoutesByTo {
   '/new': typeof NewRoute
   '/projects': typeof ProjectsRoute
   '/shared': typeof SharedRoute
+  '/api/attachments': typeof ApiAttachmentsRoute
   '/api/cache-version': typeof ApiCacheVersionRoute
   '/api/chat': typeof ApiChatRoute
   '/api/generate-title': typeof ApiGenerateTitleRoute
   '/api/llm-settings': typeof ApiLlmSettingsRoute
   '/api/share': typeof ApiShareRoute
   '/api/suggestions': typeof ApiSuggestionsRoute
+  '/api/upload': typeof ApiUploadRoute
   '/chat/$id': typeof ChatIdRoute
   '/project/$id': typeof ProjectIdRoute
   '/s/$id': typeof SIdRoute
@@ -252,12 +268,14 @@ export interface FileRoutesById {
   '/new': typeof NewRoute
   '/projects': typeof ProjectsRoute
   '/shared': typeof SharedRoute
+  '/api/attachments': typeof ApiAttachmentsRoute
   '/api/cache-version': typeof ApiCacheVersionRoute
   '/api/chat': typeof ApiChatRoute
   '/api/generate-title': typeof ApiGenerateTitleRoute
   '/api/llm-settings': typeof ApiLlmSettingsRoute
   '/api/share': typeof ApiShareRoute
   '/api/suggestions': typeof ApiSuggestionsRoute
+  '/api/upload': typeof ApiUploadRoute
   '/chat/$id': typeof ChatIdRoute
   '/project/$id': typeof ProjectIdRoute
   '/s/$id': typeof SIdRoute
@@ -284,12 +302,14 @@ export interface FileRouteTypes {
     | '/new'
     | '/projects'
     | '/shared'
+    | '/api/attachments'
     | '/api/cache-version'
     | '/api/chat'
     | '/api/generate-title'
     | '/api/llm-settings'
     | '/api/share'
     | '/api/suggestions'
+    | '/api/upload'
     | '/chat/$id'
     | '/project/$id'
     | '/s/$id'
@@ -314,12 +334,14 @@ export interface FileRouteTypes {
     | '/new'
     | '/projects'
     | '/shared'
+    | '/api/attachments'
     | '/api/cache-version'
     | '/api/chat'
     | '/api/generate-title'
     | '/api/llm-settings'
     | '/api/share'
     | '/api/suggestions'
+    | '/api/upload'
     | '/chat/$id'
     | '/project/$id'
     | '/s/$id'
@@ -344,12 +366,14 @@ export interface FileRouteTypes {
     | '/new'
     | '/projects'
     | '/shared'
+    | '/api/attachments'
     | '/api/cache-version'
     | '/api/chat'
     | '/api/generate-title'
     | '/api/llm-settings'
     | '/api/share'
     | '/api/suggestions'
+    | '/api/upload'
     | '/chat/$id'
     | '/project/$id'
     | '/s/$id'
@@ -375,12 +399,14 @@ export interface RootRouteChildren {
   NewRoute: typeof NewRoute
   ProjectsRoute: typeof ProjectsRoute
   SharedRoute: typeof SharedRoute
+  ApiAttachmentsRoute: typeof ApiAttachmentsRoute
   ApiCacheVersionRoute: typeof ApiCacheVersionRoute
   ApiChatRoute: typeof ApiChatRoute
   ApiGenerateTitleRoute: typeof ApiGenerateTitleRoute
   ApiLlmSettingsRoute: typeof ApiLlmSettingsRoute
   ApiShareRoute: typeof ApiShareRoute
   ApiSuggestionsRoute: typeof ApiSuggestionsRoute
+  ApiUploadRoute: typeof ApiUploadRoute
   ChatIdRoute: typeof ChatIdRoute
   ProjectIdRoute: typeof ProjectIdRoute
   SIdRoute: typeof SIdRoute
@@ -465,6 +491,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/upload': {
+      id: '/api/upload'
+      path: '/api/upload'
+      fullPath: '/api/upload'
+      preLoaderRoute: typeof ApiUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/suggestions': {
       id: '/api/suggestions'
       path: '/api/suggestions'
@@ -505,6 +538,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cache-version'
       fullPath: '/api/cache-version'
       preLoaderRoute: typeof ApiCacheVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/attachments': {
+      id: '/api/attachments'
+      path: '/api/attachments'
+      fullPath: '/api/attachments'
+      preLoaderRoute: typeof ApiAttachmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/projects/': {
@@ -632,12 +672,14 @@ const rootRouteChildren: RootRouteChildren = {
   NewRoute: NewRoute,
   ProjectsRoute: ProjectsRoute,
   SharedRoute: SharedRoute,
+  ApiAttachmentsRoute: ApiAttachmentsRoute,
   ApiCacheVersionRoute: ApiCacheVersionRoute,
   ApiChatRoute: ApiChatRoute,
   ApiGenerateTitleRoute: ApiGenerateTitleRoute,
   ApiLlmSettingsRoute: ApiLlmSettingsRoute,
   ApiShareRoute: ApiShareRoute,
   ApiSuggestionsRoute: ApiSuggestionsRoute,
+  ApiUploadRoute: ApiUploadRoute,
   ChatIdRoute: ChatIdRoute,
   ProjectIdRoute: ProjectIdRoute,
   SIdRoute: SIdRoute,

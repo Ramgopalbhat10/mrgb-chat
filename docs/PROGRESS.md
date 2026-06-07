@@ -1,17 +1,15 @@
 # Progress
 
-Current story: `docs/stories/story-2.md`
+Current story: `docs/stories/story-3.md`
 
-Current section: Story 2 — Mermaid Diagram Rendering in Chat View
+Current section: Story 3 — File and Image Attachments in Chat
 
 Previous tasks (latest completed batch only):
-- [x] Added `@streamdown/mermaid@1.0.2` and shared dark-themed `chatStreamdownPlugins` module
-- [x] Wired Mermaid rendering into chat-message-row, reasoning-trace-sheet, share.$id, and s/$id
-- [x] `bun run lint` (0 errors, 80 pre-existing warnings) and `bun run build` clean
+- [x] Created Story 3 tracking docs, story-index entry, and reset PROGRESS for chat attachments.
 
 Next tasks:
-- None - all tasks completed.
+- [ ] Implement Story 3.1 Tigris upload and private proxy routes.
 
 Notes:
-- Branch: `feature/mermaid-chat-rendering`
-- `bun run test` exits 1 with "No test files found" (pre-existing baseline per issue-7 / story-1).
+- Branch: `feature/chat-attachments`
+- Repo policy uses Bun for dependency changes even though the user request mentioned `pnpm install`.

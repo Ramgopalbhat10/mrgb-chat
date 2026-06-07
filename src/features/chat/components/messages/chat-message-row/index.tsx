@@ -152,6 +152,8 @@ export interface ChatMessageRowProps {
   onEditMessage?: (messageId: string, newContent: string) => void
 }
 
+type FilePart = Extract<UIMessage['parts'][number], { type: 'file' }>
+
 function ChatMessageRowComponent({
   message,
   index,
@@ -181,6 +183,13 @@ function ChatMessageRowComponent({
     [webSearchParts],
   )
   const hasWebSearch = webSearchParts.length > 0
+  const attachmentParts = useMemo(
+    () =>
+      message.parts?.filter(
+        (part): part is FilePart => part.type === 'file',
+      ) ?? [],
+    [message],
+  )
   const isWebSearchStreaming = webSearchParts.some(
     (part) => part.state !== 'output-available' && part.state !== 'output-error',
   )
@@ -368,6 +377,39 @@ function ChatMessageRowComponent({
                     needsCollapse && !isUserMessageExpanded && 'max-h-[120px]',
                   )}
                 >
+                  {attachmentParts.length > 0 && (
+                    <div className="mb-2 flex flex-wrap gap-2 whitespace-normal">
+                      {attachmentParts.map((part, partIndex) => {
+                        const name = part.filename ?? 'Attachment'
+                        return part.mediaType.startsWith('image/') ? (
+                          <a
+                            key={`${part.url}-${partIndex}`}
+                            href={part.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block"
+                          >
+                            <img
+                              src={part.url}
+                              alt={name}
+                              className="h-24 w-24 rounded-lg border border-border object-cover"
+                            />
+                          </a>
+                        ) : (
+                          <a
+                            key={`${part.url}-${partIndex}`}
+                            href={part.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex h-24 w-24 items-center justify-center rounded-lg border border-border bg-muted p-2 text-center text-xs text-muted-foreground transition-colors hover:text-foreground"
+                            title={name}
+                          >
+                            {name}
+                          </a>
+                        )
+                      })}
+                    </div>
+                  )}
                   {text}
                 </div>
                 {needsCollapse && !isUserMessageExpanded && (
