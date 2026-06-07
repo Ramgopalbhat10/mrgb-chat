@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { SidebarLeftIcon } from '@hugeicons/core-free-icons'
 import { useQuery } from '@tanstack/react-query'
+import type { Attachment } from '@/features/chat/types/attachments'
 import { useAppStore } from '@/stores/app-store'
 import { useCreateConversation } from '@/features/chat/data/mutations'
 import { llmSettingsQueryOptions } from '@/features/llm-settings/data/queries'
@@ -27,6 +28,7 @@ function NewChatPage() {
   const [input, setInput] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [webSearchEnabled, setWebSearchEnabled] = useState(false)
+  const [attachments, setAttachments] = useState<Array<Attachment>>([])
   const hasSubmitted = useRef(false)
 
   const setActiveConversationId = useAppStore(
@@ -76,6 +78,7 @@ function NewChatPage() {
       setIsSubmitting(true)
 
       const userText = input.trim()
+      const attachmentsToSend = attachments
       const conversationId = crypto.randomUUID()
 
       try {
@@ -98,6 +101,7 @@ function NewChatPage() {
           conversationId,
           initialMessage: userText,
           searchEnabled: webSearchEnabled,
+          attachments: attachmentsToSend,
         })
 
         // Set as active and navigate - /chat/$id will handle the rest
@@ -123,6 +127,7 @@ function NewChatPage() {
       setPendingNewChat,
       navigate,
       webSearchEnabled,
+      attachments,
     ],
   )
 
@@ -158,6 +163,8 @@ function NewChatPage() {
         onModelChange={setNewChatModelId}
         webSearchEnabled={webSearchEnabled}
         onSearchToggle={setWebSearchEnabled}
+        attachments={attachments}
+        onAttachmentsChange={setAttachments}
       />
     </div>
   )

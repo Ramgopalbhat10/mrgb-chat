@@ -13,6 +13,7 @@ import type { Message as PersistedMessage } from '@/lib/indexeddb'
 import type { UIMessage } from 'ai'
 import type { ModelMetadata } from '@/features/chat/data/queries'
 import type { RegenerationOptions } from '@/features/chat/types/regeneration'
+import type { Attachment } from '@/features/chat/types/attachments'
 import { useAppStore } from '@/stores/app-store'
 import { useSidebar } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
@@ -35,6 +36,7 @@ interface ChatViewProps {
   initialMessages?: Array<UIMessage>
   pendingMessage?: string | null // Initial message from /new to send to AI
   pendingSearchEnabled?: boolean // Carry over web-search toggle from /new
+  pendingMessageAttachments?: Array<Attachment>
   scrollToMessageId?: string // Message ID to scroll to (from shared items navigation)
 }
 
@@ -51,10 +53,55 @@ const hashString = (value: string) => {
 const buildSuggestionSignature = (assistantId: string, assistantText: string) =>
   `${assistantId}:${hashString(assistantText)}`
 
-const createUserMessage = (id: string, text: string): UIMessage => ({
+type FilePart = Extract<UIMessage['parts'][number], { type: 'file' }>
+
+const attachmentUrl = (key: string) =>
+  `/api/attachments?key=${encodeURIComponent(key)}`
+
+const attachmentToPart = (attachment: Attachment): FilePart => ({
+  type: 'file',
+  mediaType: attachment.mimeType,
+  filename: attachment.name,
+  url: attachmentUrl(attachment.key),
+})
+
+const keyFromAttachmentUrl = (value: string): string | null => {
+  try {
+    const base =
+      typeof window === 'undefined' ? 'http://localhost' : window.location.origin
+    const url = new URL(value, base)
+    if (url.pathname !== '/api/attachments') return null
+    return url.searchParams.get('key')
+  } catch {
+    return null
+  }
+}
+
+const attachmentsFromMessage = (message: UIMessage): Array<Attachment> =>
+  message.parts
+    ?.filter((part): part is FilePart => part.type === 'file')
+    .map((part) => {
+      const key = keyFromAttachmentUrl(part.url)
+      if (!key) return null
+      return {
+        key,
+        mimeType: part.mediaType,
+        name: part.filename ?? key.split('/').at(-1) ?? 'Attachment',
+      }
+    })
+    .filter((attachment): attachment is Attachment => attachment !== null) ?? []
+
+const createUserMessage = (
+  id: string,
+  text: string,
+  attachments: Array<Attachment> = [],
+): UIMessage => ({
   id,
   role: 'user',
-  parts: [{ type: 'text', text }],
+  parts: [
+    { type: 'text', text },
+    ...attachments.map((attachment) => attachmentToPart(attachment)),
+  ],
 })
 
 export function ChatView({
@@ -62,6 +109,7 @@ export function ChatView({
   initialMessages = [],
   pendingMessage = null,
   pendingSearchEnabled = false,
+  pendingMessageAttachments = [],
   scrollToMessageId,
 }: ChatViewProps) {
   const [input, setInput] = useState('')
@@ -90,6 +138,9 @@ export function ChatView({
   const jumpTargetRef = useRef<string | null>(null)
   const [webSearchEnabled, setWebSearchEnabled] = useState(pendingSearchEnabled)
   const webSearchEnabledRef = useRef(pendingSearchEnabled)
+  const [pendingAttachments, setPendingAttachments] = useState<Array<Attachment>>(
+    [],
+  )
   const [suggestions, setSuggestions] = useState<Array<string> | null>(null)
   const [suggestionsStatus, setSuggestionsStatus] = useState<
     'idle' | 'loading' | 'ready' | 'error'
@@ -393,14 +444,19 @@ export function ChatView({
             output: webSearchPart.output,
           }
         })
+      const attachments = attachmentsFromMessage(message)
 
-      return meta?.usage || (reasoningParts && reasoningParts.length > 0) || (webSearchParts && webSearchParts.length > 0)
+      return meta?.usage ||
+        (reasoningParts && reasoningParts.length > 0) ||
+        (webSearchParts && webSearchParts.length > 0) ||
+        attachments.length > 0
         ? JSON.stringify({
             usage: meta?.usage,
             modelId: meta?.modelId,
             gatewayCost: meta?.gatewayCost,
             reasoningParts: reasoningParts?.length ? reasoningParts : undefined,
             webSearchParts: webSearchParts?.length ? webSearchParts : undefined,
+            attachments: attachments.length ? attachments : undefined,
           })
         : null
     },
@@ -1260,7 +1316,11 @@ export function ChatView({
       const resolvedModelId = selectedModelIdRef.current ?? selectedModelId
 
       // Send message to AI
-      const userMessage = createUserMessage(userMessageId, pendingMessage)
+      const userMessage = createUserMessage(
+        userMessageId,
+        pendingMessage,
+        pendingMessageAttachments,
+      )
       setMessages((current: Array<UIMessage>) => {
         if (current.some((message) => message.id === userMessageId)) {
           return current
@@ -1269,7 +1329,12 @@ export function ChatView({
       })
       pendingMessageIdRef.current = userMessageId
       const sendPromise = sendMessage(
-        { text: pendingMessage, messageId: userMessageId },
+        {
+          id: userMessageId,
+          role: 'user',
+          parts: userMessage.parts,
+          messageId: userMessageId,
+        },
         { body: { modelId: resolvedModelId } },
       )
       sendPromise.catch((error: unknown) => {
@@ -1285,7 +1350,10 @@ export function ChatView({
         role: 'user' as const,
         content: pendingMessage,
         clientId: null,
-        metaJson: null,
+        metaJson:
+          pendingMessageAttachments.length > 0
+            ? JSON.stringify({ attachments: pendingMessageAttachments })
+            : null,
         createdAt: new Date(),
       }
 
@@ -1307,6 +1375,7 @@ export function ChatView({
     appendMessageToCache,
     conversationId,
     pendingMessage,
+    pendingMessageAttachments,
     sendMessage,
     selectedModelId,
   ])
@@ -1332,7 +1401,11 @@ export function ChatView({
   }, [chatMessages])
 
   const sendUserMessage = useCallback(
-    (userText: string, modelId?: string) => {
+    (
+      userText: string,
+      attachments: Array<Attachment> = [],
+      modelId?: string,
+    ) => {
       const trimmed = userText.trim()
       if (!trimmed) return
 
@@ -1340,7 +1413,7 @@ export function ChatView({
       const userMessageId = crypto.randomUUID()
 
       // Send message to AI - useChat will handle adding the message and streaming
-      const userMessage = createUserMessage(userMessageId, trimmed)
+      const userMessage = createUserMessage(userMessageId, trimmed, attachments)
       setMessages((current: Array<UIMessage>) => {
         if (current.some((message) => message.id === userMessageId)) {
           return current
@@ -1348,7 +1421,12 @@ export function ChatView({
         return [...current, userMessage]
       })
       const sendPromise = sendMessage(
-        { text: trimmed, messageId: userMessageId },
+        {
+          id: userMessageId,
+          role: 'user',
+          parts: userMessage.parts,
+          messageId: userMessageId,
+        },
         { body: { modelId: resolvedModelId } },
       )
       sendPromise.catch((error: unknown) => {
@@ -1363,7 +1441,8 @@ export function ChatView({
           role: 'user' as const,
           content: trimmed,
           clientId: null,
-          metaJson: null,
+          metaJson:
+            attachments.length > 0 ? JSON.stringify({ attachments }) : null,
           createdAt: new Date(),
         }
 
@@ -1392,9 +1471,11 @@ export function ChatView({
     if (!input.trim()) return
 
     const userText = input.trim()
+    const attachmentsToSend = pendingAttachments
     setInput('')
+    setPendingAttachments([])
     clearSuggestions()
-    sendUserMessage(userText, modelId)
+    sendUserMessage(userText, attachmentsToSend, modelId)
   }
 
   const handleSuggestionSelect = useCallback(
@@ -1403,7 +1484,7 @@ export function ChatView({
       if (!trimmed) return
       setInput('')
       clearSuggestions()
-      sendUserMessage(trimmed, selectedModelIdRef.current)
+      sendUserMessage(trimmed, [], selectedModelIdRef.current)
     },
     [clearSuggestions, sendUserMessage, setInput],
   )
@@ -1488,6 +1569,8 @@ export function ChatView({
         onModelChange={handleModelChange}
         webSearchEnabled={webSearchEnabled}
         onSearchToggle={setWebSearchEnabled}
+        attachments={pendingAttachments}
+        onAttachmentsChange={setPendingAttachments}
       />
     </div>
   )

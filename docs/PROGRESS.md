@@ -1,17 +1,18 @@
 # Progress
 
-Current story: `docs/stories/story-2.md`
+Current story: `docs/stories/story-3.md`
 
-Current section: Story 2 — Mermaid Diagram Rendering in Chat View
+Current section: Story 3 — File and Image Attachments in Chat
 
 Previous tasks (latest completed batch only):
-- [x] Added `@streamdown/mermaid@1.0.2` and shared dark-themed `chatStreamdownPlugins` module
-- [x] Wired Mermaid rendering into chat-message-row, reasoning-trace-sheet, share.$id, and s/$id
-- [x] `bun run lint` (0 errors, 80 pre-existing warnings) and `bun run build` clean
+- [x] Fixed attachment proxy URLs being sent as literal strings to model providers (Gemini base64 decoding error).
+- [x] Added `resolveAttachmentUrls()` to fetch S3 bytes and convert to data: URLs before `convertToModelMessages`.
+- [x] Fixed ESLint import order in `resolve-attachments.ts`.
 
 Next tasks:
-- None - all tasks completed.
+- [ ] Verify end-to-end attachment flow with Gemini model (vision response).
+- [ ] Update PR with test results.
 
 Notes:
-- Branch: `feature/mermaid-chat-rendering`
-- `bun run test` exits 1 with "No test files found" (pre-existing baseline per issue-7 / story-1).
+- Branch: `feature/chat-attachments`
+- Repo policy uses Bun for dependency changes even though the user request mentioned `pnpm install`.

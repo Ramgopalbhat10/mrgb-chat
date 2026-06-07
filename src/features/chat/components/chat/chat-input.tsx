@@ -9,12 +9,15 @@ import { ModelSelector } from './model-selector'
 import { ContextUsage } from './context-usage'
 import { SearchProviderPicker } from './search-provider-picker'
 import type { UIMessage } from 'ai'
-import type {ModelMetadata} from '@/features/chat/data/queries';
-import {
-
-  availableModelsQueryOptions
-} from '@/features/chat/data/queries'
+import type { ModelMetadata } from '@/features/chat/data/queries'
+import type { Attachment } from '@/features/chat/types/attachments'
+import { availableModelsQueryOptions } from '@/features/chat/data/queries'
 import { Button } from '@/components/ui/button'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 interface ChatInputProps {
   input: string
@@ -27,10 +30,19 @@ interface ChatInputProps {
   onModelChange?: (modelId: string) => void
   webSearchEnabled?: boolean
   onSearchToggle?: (next: boolean) => void
+  attachments?: Array<Attachment>
+  onAttachmentsChange?: (attachments: Array<Attachment>) => void
 }
 
 // Default model - Gemini 3 Flash
 const DEFAULT_MODEL = 'google/gemini-3-flash'
+const ALLOWED_ATTACHMENT_TYPES = [
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'application/pdf',
+]
 
 export function ChatInput({
   input,
@@ -43,6 +55,8 @@ export function ChatInput({
   onModelChange,
   webSearchEnabled = false,
   onSearchToggle,
+  attachments = [],
+  onAttachmentsChange,
 }: ChatInputProps) {
   // Track if user has manually selected a model in this session
   const userSelectedRef = useRef(false)
@@ -51,6 +65,10 @@ export function ChatInput({
   )
   const formRef = useRef<HTMLFormElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const attachmentsRef = useRef<Array<Attachment>>(attachments)
+  const [isDraggingOver, setIsDraggingOver] = useState(false)
+  const [uploadingCount, setUploadingCount] = useState(0)
   const effectiveModelId = selectedModelId ?? localModelId
 
   // Fetch available models to get context window for the selected model
@@ -60,6 +78,18 @@ export function ChatInput({
   const selectedModelMetadata = useMemo(() => {
     return models.find((m: ModelMetadata) => m.id === effectiveModelId)
   }, [models, effectiveModelId])
+  const attachmentsSupported = selectedModelMetadata
+    ? selectedModelMetadata.tags?.some(
+        (tag) => tag === 'vision' || tag === 'file-input',
+      ) === true
+    : true
+  const attachmentButtonTooltip = attachmentsSupported
+    ? 'Attach image or PDF'
+    : 'Selected model does not support attachments'
+
+  useEffect(() => {
+    attachmentsRef.current = attachments
+  }, [attachments])
 
   // Handle model selection - mark as user-selected to prevent auto-reset
   const handleModelSelect = useCallback((modelId: string) => {
@@ -144,6 +174,75 @@ export function ChatInput({
     onSubmit(e, effectiveModelId)
   }
 
+  const handleFilesSelected = useCallback(
+    async (files: Array<File>) => {
+      if (!attachmentsSupported) return
+      const allowed = files.filter((file) =>
+        ALLOWED_ATTACHMENT_TYPES.includes(file.type),
+      )
+      if (!allowed.length) return
+
+      setUploadingCount((count) => count + allowed.length)
+      for (const file of allowed) {
+        const formData = new FormData()
+        formData.append('file', file)
+        try {
+          const response = await fetch('/api/upload', {
+            method: 'POST',
+            body: formData,
+          })
+          if (!response.ok) {
+            throw new Error(`Upload failed: ${response.status}`)
+          }
+          const attachment = (await response.json()) as Attachment
+          const next = [...attachmentsRef.current, attachment]
+          attachmentsRef.current = next
+          onAttachmentsChange?.(next)
+        } catch (error) {
+          console.error('Upload error:', error)
+        } finally {
+          setUploadingCount((count) => count - 1)
+        }
+      }
+    },
+    [attachmentsSupported, onAttachmentsChange],
+  )
+
+  const handlePaste = useCallback(
+    (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+      const items = Array.from(e.clipboardData.items)
+      const imageItems = items.filter((item) => item.type.startsWith('image/'))
+      if (!imageItems.length) return
+      e.preventDefault()
+      const files = imageItems
+        .map((item) => item.getAsFile())
+        .filter((file): file is File => file !== null)
+      handleFilesSelected(files)
+    },
+    [handleFilesSelected],
+  )
+
+  const handleDragOver = (e: React.DragEvent) => {
+    if (!attachmentsSupported) return
+    e.preventDefault()
+    setIsDraggingOver(true)
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    const relatedTarget = e.relatedTarget
+    if (!relatedTarget || !e.currentTarget.contains(relatedTarget as Node)) {
+      setIsDraggingOver(false)
+    }
+  }
+
+  const handleDrop = (e: React.DragEvent) => {
+    if (!attachmentsSupported) return
+    e.preventDefault()
+    setIsDraggingOver(false)
+    const files = Array.from(e.dataTransfer.files)
+    handleFilesSelected(files)
+  }
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key !== 'Enter' || e.shiftKey) return
     if ((e.nativeEvent).isComposing) return
@@ -153,18 +252,79 @@ export function ChatInput({
   }
 
   return (
-    <div className="p-4 max-w-3xl mx-auto w-full">
+    <div
+      className="relative p-4 max-w-3xl mx-auto w-full"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {isDraggingOver && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl border-2 border-dashed border-primary bg-primary/10 pointer-events-none">
+          <p className="text-sm text-primary font-medium">Drop files here</p>
+        </div>
+      )}
       <div className="bg-card border border-border rounded-xl p-2 focus-within:border-primary/50 transition-colors shadow-sm">
         <form
           ref={formRef}
           onSubmit={handleFormSubmit}
           className="flex flex-col gap-2"
         >
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={ALLOWED_ATTACHMENT_TYPES.join(',')}
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? [])
+              handleFilesSelected(files)
+              e.target.value = ''
+            }}
+          />
+          {(attachments.length > 0 || uploadingCount > 0) && (
+            <div className="flex flex-wrap gap-2 px-2 pt-2">
+              {attachments.map((attachment) => (
+                <div key={attachment.key} className="relative group">
+                  {attachment.mimeType.startsWith('image/') ? (
+                    <img
+                      src={`/api/attachments?key=${encodeURIComponent(attachment.key)}`}
+                      alt={attachment.name}
+                      className="h-16 w-16 object-cover rounded-lg border border-border"
+                    />
+                  ) : (
+                    <div className="h-16 w-16 flex items-center justify-center rounded-lg border border-border bg-muted text-xs text-center p-1">
+                      {attachment.name}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = attachments.filter(
+                        (item) => item.key !== attachment.key,
+                      )
+                      attachmentsRef.current = next
+                      onAttachmentsChange?.(next)
+                    }}
+                    className="absolute -top-1 -right-1 hidden group-hover:flex h-4 w-4 items-center justify-center rounded-full bg-destructive text-destructive-foreground text-xs"
+                    aria-label={`Remove ${attachment.name}`}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              {uploadingCount > 0 && (
+                <div className="h-16 w-16 flex items-center justify-center rounded-lg border border-dashed border-border text-xs text-muted-foreground">
+                  Uploading...
+                </div>
+              )}
+            </div>
+          )}
           <textarea
             ref={textareaRef}
             value={input}
             onChange={(e) => onInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
+            onPaste={handlePaste}
             placeholder="Ask anything..."
             disabled={isLoading}
             rows={1}
@@ -173,18 +333,30 @@ export function ChatInput({
           <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2 px-1">
             {/* Left side controls - stack on mobile */}
             <div className="flex items-center gap-1 flex-wrap min-w-0">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 shrink-0 text-muted-foreground"
-              >
-                <HugeiconsIcon
-                  icon={Attachment01Icon}
-                  size={18}
-                  strokeWidth={2}
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 shrink-0 text-muted-foreground"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={!attachmentsSupported || isLoading}
+                      aria-label={attachmentButtonTooltip}
+                    >
+                      <HugeiconsIcon
+                        icon={Attachment01Icon}
+                        size={18}
+                        strokeWidth={2}
+                      />
+                    </Button>
+                  }
                 />
-              </Button>
+                <TooltipContent side="top" sideOffset={4}>
+                  {attachmentButtonTooltip}
+                </TooltipContent>
+              </Tooltip>
               <ModelSelector
                 selectedModelId={effectiveModelId}
                 onSelect={handleModelSelect}
@@ -201,7 +373,7 @@ export function ChatInput({
               </div>
               <Button
                 type="submit"
-                disabled={isLoading || !input.trim()}
+                disabled={isLoading || !input.trim() || uploadingCount > 0}
                 size="icon"
                 variant="default"
                 className="h-8 w-8 shrink-0 text-foreground bg-primary disabled:opacity-30 rounded-lg"
